@@ -29,7 +29,7 @@
   (let* ( (slot-names        '(foo bar baz))
           (num-named-slots   (length slot-names))
           (num-indexed-slots 4)
-          (array-start-index (+ num-header-slots num-named-slots))
+          (array-start-index num-named-slots)
         )
   (set! test-behavior (make-mDict-placeholder 'Test))
   (primAddSelector:withMethod:  ;; Testing context
@@ -41,7 +41,7 @@
         'superclass
         (lambda ignored '()))
   ;; test ibject with both names & indexed slots
-  (add-getters&setters test-behavior num-header-slots '(foo bar baz))
+  (add-getters&setters test-behavior 0 '(foo bar baz))
   (primAddArrayAccessors:start:at:atput:length:
    test-behavior array-start-index vector-ref vector-set! vector-length)
   (set! indexed+named-slots-obj

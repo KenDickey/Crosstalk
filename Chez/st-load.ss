@@ -1,5 +1,5 @@
 
-(compile-imported-libraries #t)
+(compile-imported-libraries #f) ;; @@#t)
 (print-length 30)
 (print-level 6)
 
@@ -37,8 +37,8 @@
   (newline))
 
 (import (simple-regression-testing))
-(verbose-test-output? #f)
-(break-on-test-error? #f)
+(verbose-test-output? #t) ;@@#f@@
+(break-on-test-error? #t) ;@@#f@@
 
 (define (test-from core-nameSym)
   (load (string-append

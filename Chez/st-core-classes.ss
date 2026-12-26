@@ -112,7 +112,7 @@
 		($ super 'instanceBehavior))))
 	  (setter-getter-list
 	   (add-getters&setters myBehavior
-				num-header-slots
+				0
 				my-ivars)) ;; for class or metaClass
 	  (num-super-var-slots
 	   (if (st-nil? super)
@@ -121,7 +121,7 @@
 	  )
     (unless (st-nil? added-instance-ivars)
       (add-getters&setters instanceBehavior
-			   (+ num-header-slots num-super-var-slots)
+			   num-super-var-slots
 			   added-instance-ivars)
       ($: protoClass 'instanceVariableNames: added-instance-ivars))
     ($: protoClass 'instanceBehavior: instanceBehavior)
@@ -216,7 +216,7 @@
           )
     ;;; extend metaclass instance accessors for #thisClass slot
     ;; (add-getters&setters classBehavior
-    ;; 			 (+ num-header-slots (length super-ivar-names))
+    ;; 			 (length super-ivar-names)
     ;; 			 metaClass-ivar-names)
     ($: newMetaClass 'name: name)
     ($: newMetaClass 'thisClass: for-class)

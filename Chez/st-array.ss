@@ -15,7 +15,7 @@
    'Array st-nil st-nil)
 )
 (primAddArrayAccessors:start:at:atput:length:
- st-array-behavior 0 vector-ref vector-set! vector-length)
+ st-array-behavior 0 ivar-ref ivar-set! vector-length)
 (rebase-mdict! Array st-array-behavior)
 
 (define ByteArray
@@ -24,7 +24,7 @@
    'ByteArray st-nil st-nil)
   )
 (primAddArrayAccessors:start:at:atput:length:
- st-bytearray-behavior 0 bytevector-ref bytevector-set! bytevector-length)
+ st-bytearray-behavior 0 bytevar-ref bytevar-set! bytevar-length)
 (rebase-mdict! ByteArray st-bytearray-behavior)
 
 ;;;======================================================
@@ -83,36 +83,38 @@
          self)))
 
 
-;;; Smalltalk Arrays are Scheme Vectors
+;;; Smalltalk Arrays are WRAPPED Scheme Vectors
 
 (addSelector:withMethod:
      Array
      'asSet
      (lambda (self)
-       (let ( (newSet
-               (perform:with: Set
-                              'new: (vector-length self)))
-            )
+       (let* ( (vec (st-obj-data self))
+               (newSet
+                (perform:with: Set
+                              'new: (vector-length vec)))
+             )
          (vector-for-each
           (lambda (elt)
             (unless (st-nil? elt)
               (perform:with: newSet 'add: elt)))
-          self)
+          vec)
          newSet)))
 
 (addSelector:withMethod:
      Array
      'asIdentitySet
      (lambda (self)
-       (let ( (newSet
-               (perform:with: IdentitySet
-                              'new: (vector-length self)))
+       (let* ( (vec (st-obj-data self))
+               (newSet
+                (perform:with: IdentitySet
+                               'new: (vector-length vec)))
             )
          (vector-for-each
           (lambda (elt)
             (unless (st-nil? elt)
               (perform:with: newSet 'add: elt)))
-          self)
+          vec)
          newSet)))
 
 (perform:with:
@@ -136,19 +138,19 @@
      Array
      'size
      (lambda (self)
-       (vector-length self)))
+       (vector-length (st-obj-data self))))
 
 (addSelector:withMethod:
      Array
      'basicSize
      (lambda (self)
-       (vector-length self)))
+       (vector-length (st-obj-data self))))
 
 (addSelector:withMethod:
      (class Array)
      'basicNew:
      (lambda (self size)
-       (make-vector size st-nil)))
+       (make-st-array Array size)))
 
 (addSelector:withMethod:
      (class Array)
@@ -161,31 +163,39 @@
      (class Array)
      'new
      (lambda (self)
-       (make-vector 0)))
+       (make-st-array Array 0)))
 
 (addSelector:withMethod:
      (class Array)
      'with:
      (lambda (self anObject)
-       (vector anObject)))
+       (let ( (newObj (make-st-array Array 0)) )
+         (st-obj-data-set! newObj (vector anObject))
+         newObj)))
 
 (addSelector:withMethod:
      (class Array)
      'with:with:
      (lambda (self obj1 obj2)
-       (vector obj1 obj2)))
+       (let ( (newObj (make-st-array Array 0)) )
+         (st-obj-data-set! newObj (vector obj1 obj2))
+         newObj)))
 
 (addSelector:withMethod:
      (class Array)
      'with:with:with:
      (lambda (self obj1 obj2 obj3)
-       (vector obj1 obj2 obj3)))
+       (let ( (newObj (make-st-array Array 0)) )
+         (st-obj-data-set! newObj (vector obj1 obj2 obj3))
+         newObj)))
 
 (addSelector:withMethod:
      (class Array)
      'with:with:with:with:
      (lambda (self obj1 obj2 obj3 obj4)
-       (vector obj1 obj2 obj3 obj4)))
+       (let ( (newObj (make-st-array Array 0)) )
+         (st-obj-data-set! newObj (vector obj1 obj2 obj3 obj4))
+         newObj)))
 
 (addSelector:withMethod:
      (class Array)
@@ -196,14 +206,17 @@
                        'do:
                        (lambda (elt)
                          (set! elts (cons elt elts))))
-         (list->vector (reverse elts)))))
+         (let ( (newObj (make-st-array Array 0)) )
+           (st-obj-data-set! newObj (list->vector (reverse elts)))
+           newObj)
+)))
 
 (addSelector:withMethod:
      Array
      'do:
      (lambda (self aBlock)
-       (vector-for-each aBlock self)
-       self))
+       (vector-for-each aBlock (st-obj-data self))
+         self))
 
 (addSelector:withMethod:
      Array
@@ -214,7 +227,7 @@
         (lambda (each)
           ($: each 'printOn: port)
           (display " " port))
-        self)
+        (st-obj-data self))
        (display ")" port))
 )
 
@@ -222,12 +235,14 @@
      Array
      'select:
      (lambda (self predicate?)
-       (let ( (results st-nil) )
+       (let ( (results st-nil)
+              (vec (st-obj-data self))
+            )
          (vector-for-each
           (lambda (each)
             (when (predicate? each)
               (set! results (cons each results))))
-          self)
+          vec)
          (list->vector (reverse results))))
 )
 
@@ -235,12 +250,13 @@
      Array
      'detect:  ;; here for testing
      (lambda (self predicate?)
-       (let ( (myLen (vector-length self))
-              (result #f)
+       (let* ( (vec (st-obj-data self))
+               (myLen (vector-length vec))
+               (result #f)
             )
          (let loop ( (index 0) )
            (when (< index myLen)
-            (if (predicate? (vector-ref self index))
+            (if (predicate? (vector-ref vec index))
                 (set! result #t)
                 (loop (+ 1 index)))))
          result))
@@ -259,22 +275,23 @@
      'asString
      (lambda (self)
        (list->string
-        (map integer->char (vector->list self)))))
+        (map integer->char (vector->list (st-obj-data self))))))
 
 (addSelector:withMethod:
      Array
      'swap:with:
      (lambda (self oneIndex anotherIndex)
-       (let* ( (index1 (- oneIndex 1)) ;; Scheme 0-based
+       (let* ( (vec (st-obj-data self))
+               (index1 (- oneIndex 1)) ;; Scheme 0-based
                (index2 (- anotherIndex 1)) ;; ST 1 based
                (elt1 (vector-ref self index1))
                (elt2 (vector-ref self index2))
              )
-         (vector-set! self index2 elt1)
-         (vector-set! self index1 elt2)
+         (vector-set! vec index2 elt1)
+         (vector-set! vec index1 elt2)
          self)))
 
-;;; Smalltalk ByteArrays are Scheme Bytevectors
+;;; Smalltalk ByteArrays are WRAPPED Scheme Bytevectors
 
 (addSelector:withMethod:
      ByteArray
@@ -297,7 +314,7 @@
      (class ByteArray)
      'basicNew:
      (lambda (self size)
-       (make-bytevector size 0)))
+       (make-st-bytevector ByteArray size 0)))
 
 (addSelector:withMethod:
      (class ByteArray)
@@ -316,14 +333,15 @@
      'withAll:
      (lambda (self aCollection)
        (let* ( (size (perform: self 'size))
-               (newByteArray (make-bytevector size 0))
+               (newByteArray (make-st-bytevector ByteArray size 0))
                ;; cache constant method
                (at: (primLookup: (behavior aCollection) 'at:))
+               (bvec (st-obj-data newByteArray))
              )
          (let loop ( (index 0) )
            (when (< index size) ;; Scheme 0 based
              (bytevector-set!
-                  newByteArray
+                  bvec
                   index
                   (at: aCollection (+ 1 index))) ;; ST 1 based
              (loop (+ index 1)))
@@ -333,7 +351,7 @@
      ByteArray
      'basicSize
      (lambda (self)
-       (bytevector-length self)))
+       (bytevar-length self)))
 
 (addSelector:withMethod:
      ByteArray
@@ -344,7 +362,7 @@
         (lambda (each)
           ($: each 'printOn: port)
           (display " " port))
-        self)
+        (st-obj-data self))
        (display "]" port))
 )
 
@@ -352,7 +370,7 @@
      ByteArray
      'do:
      (lambda (self aBlock)
-       (bytevector-for-each aBlock self)
+       (bytevector-for-each aBlock (st-obj-data self))
        self))
 
 
@@ -365,14 +383,15 @@
      ByteArray
      'asString
      (lambda (self)
-       (let* ( (strLen (bytevector-length self))
+       (let* ( (bvec (st-obj-data self))
+               (strLen (bytevector-length bvec))
                (result (make-string strLen #\space))
              )
          (let loop ( (index 0) )
            (when (< index strLen)
              (string-set! result
                           index
-                          (integer->char (bytevector-ref self index)))
+                          (integer->char (bytevector-ref bvec index)))
              (loop (+ index 1))))
          result))
      )

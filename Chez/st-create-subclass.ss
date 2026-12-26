@@ -179,8 +179,7 @@
 	  (list-copy addedInstanceVars))
       ($: newClassInst 'myMethodNames:
 	  (add-getters&setters instanceBehavior
-			       (+ num-header-slots
-				  num-inherited-vars)
+			       num-inherited-vars
 			       addedInstanceVars)))
     newClassInst))  ; NB: no #initialize performed here
 

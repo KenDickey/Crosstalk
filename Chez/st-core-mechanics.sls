@@ -14,13 +14,17 @@
 ;;;  ==> in method dictionary for class Number:
 ;;; 'between:and: -> (lambda (self min max) (<= min self max))
 
-;;; Use Scheme immediates, vectors, bytevectors, closures ..
+;;; Use Scheme immediates, numbers, ..
 ;;; See (define (behavior thing) ...) below.
 
 ;;; Absent way to name new data types, Smalltalk objects
-;;; are just Scheme Vectors were the 1st slot contains
-;;; a method dictionary including a binding of
-;;; 'class -> (lambda (self) <class>)
+;;; are st-obj Records with
+;;;  st-obj-behavior:
+;;;	a method dictionary including a binding of
+;;; 	'class -> (lambda (self) <class>)
+;;;  st-obj-data
+;;;	A Vector of ivars or a wrapped Scheme object
+;;;	e.g. a ByteVector
 
 (library (st-core-mechanics)
 
@@ -92,15 +96,19 @@
 
    st-object?
    make-st-object
+   ivar-ref
+   ivar-set!
    st-obj-copy
-   make-st-bytearray
-   num-header-slots
+   st-object-num-ivars
+;;; internal mechanics
    behavior ;; (behavior object) -> answers a method dictionary
-;;; mechanics
    add-getters&setters ;; internal
-   st-obj-behavior	; (st-obj-behavior obj)
-   st-obj-behavior-set!	; (st-obj-behavior-set! obj new-behavior)
-   st-object-length	; (st-object-length obj)
+   st-obj-behavior	; (st-obj-behavior st-obj)
+   st-obj-behavior-set!	; (st-obj-behavior-set! st-obj new-behavior)
+   st-obj-data
+   bytevar-length
+   bytevar-ref
+   bytevar-set!
    ;;			;  -> # vector slots less header
    addSelector:withMethod:
    addSelector:withMethod:arity:   
@@ -209,14 +217,15 @@
    (rnrs io ports (6))
    (rnrs lists (6))
    (rnrs control (6))
+   (rnrs records syntactic (6))
    (rnrs records inspection (6))
-   (rnrs records procedural (6))
+   (rnrs records procedural (6)) ;; Needed??
    (rnrs conditions (6))   
    (rnrs sorting (6))
    (rnrs unicode (6))
    (rnrs hashtables (6))
       ;;; Method Dictionarys are Scheme hashtables
-   (rename ;; Syntactic sugar tastes sweeter 8^O
+   (rename ;; Syntactic sugar tastes sweeter 8^X
     (rnrs hashtables (6))
     (make-eq-hashtable	 make-method-dictionary)
     (hashtable?		 method-dictionary?)
@@ -243,17 +252,23 @@
    )
 
 
-;;; A few Basic Objects
+;;; Clarity: Name a few Basic Objects
 
 (define unspecified (void))
 (define (unspecified? value) (eq? value unspecified))
 
-(define st-nil      '())
+(define st-nil     '())
 (define st-true     #t)
 (define st-false    #f)
 
 (define (st-nil? val)
   (or (null? val) (unspecified? val)))
+
+;; Share empty singletons if we can
+(define st-empty-vector     (make-vector 0))
+(define st-empty-bytevector (make-bytevector 0))
+(define st-empty-string     "")
+
 
 ;;; ============================================
 ;;; The Smalltalk Global Environment/Namespace
@@ -527,11 +542,11 @@
     )
    ((vector? obj)
     (display "an array of length ")
-    (display (vector-length obj))
+    (display (vector-length (st-obj-data obj)))
     )
    ((bytevector? obj)
     (display "a bytevector of length ")
-    (display (bytevector-length obj))
+    (display (bytevector-length (st-obj-data obj)))
     )
    ((number? obj)
     (display "a number with value: ")
@@ -692,59 +707,79 @@
 ;;; Smalltalk Object Representation
 ;;; ============================================
 
-(define st-obj-behavior-index 0) ;; 1st slot in a st-object
-
-(define num-header-slots 1) ;; behavior
-
-(define (st-obj-behavior obj)
-  (vector-ref obj st-obj-behavior-index))
-
-(define (st-obj-behavior-set! obj new-behavior)
-  (vector-set! obj st-obj-behavior-index new-behavior))
-
-(define (st-object? thing)  ;;@@FIXME: Should be New Datatype
-  (and (vector? thing)
-       (< 0 (vector-length thing))
-       (hashtable? (vector-ref thing 0))))
-
-(define (st-object-length obj)
-  ;; @@NB: Unchecked
-  (- (vector-length obj) 1))
-
-
 ;;; Generic ST Object representation:
 ;;; (vector:  behavior | optional-named-slots.. | optional-indexed-slots.. )
 
+(define-record-type st-obj
+  (fields (mutable behavior) (mutable data)))
+
+
+(define st-object? st-obj?)
+
+(define (st-object-num-ivars obj) ;; Unchecked!
+  (vector-length (st-obj-data obj)))
+
+(define (ivar-ref obj index) ;; Unchecked
+  (vector-ref (st-obj-data obj) index))
+
+(define (ivar-set! obj index newVal) ;; Unchecked
+  (vector-set! (st-obj-data obj) index newVal))
 
 (define (make-st-object behavior num-object-slots)
-  (let ( (st-obj (make-vector
-                   (+ num-header-slots num-object-slots)
-                   st-nil)) ;; init slots to UndefinedObject
-       )
-    (vector-set! st-obj st-obj-behavior-index behavior)
-    st-obj)
-)
+  (make-st-obj behavior
+               (make-vector num-object-slots st-nil)))
 
 
-;; Scheme immediates, vector, bytevector
+;; Scheme wrapped composits: vector, bytevector
 
-(define (make-st-bytearray numBytes initialValue)
-  (let ( (initVal (if (and (integer? initialValue)
-                           (<= 0 initialValue 255))
-                      initialValue
-                      0)) ;; error?
-       )
-    (make-bytevector numBytes initVal)
-) )
-  
+(define-record-type (st-bytevector
+                     make-st-bytevector
+                     st-bytevector?)
+  (parent st-obj)
+  (protocol
+   (lambda (c)
+     (lambda (behavior num-bytes initialValue)
+       ((c behavior
+           (make-bytevector num-bytes
+                            (if (and (integer? initialValue)
+                                     (<= 0 initialValue 255))
+                                initialValue
+                                0)))
+        )
+) ) ) )
+
+(define (bytevar-ref obj index) ;; Unchecked
+  (bytevector-ref (st-obj-data obj) index))
+
+(define (bytevar-set! obj index newVal) ;; Unchecked
+  (bytevector-set! (st-obj-data obj) index newVal))
+
+(define (bytevar-length obj) (bytevector-length (st-obj-data obj)))
+
+
+(define-record-type (st-array
+                     make-st-array
+                     st-array?)
+  (parent st-obj)
+  (protocol
+   (lambda (c)
+     (lambda (behavior num-slots)
+       ((c behavior
+           (make-vector num-slots st-nil)))
+      )
+) ) )
+
+(define array-ref ivar-ref) ;; Unchecked
+
+(define array-set! ivar-set!) ;; Unchecked
+
+
 ;; Done at class creation
-;; NB: start-index includes num-header-slots, which is
-;;     the minimum index.
 ;; Returns list of setter & getter name symbols
 (define (add-getters&setters behavior
 			     start-index
 			     slot-names-list)
-  (let loop ( (index start-index) ;; index laft to right
+  (let loop ( (index start-index) ;; index left to right
 	      (slot-names slot-names-list)
 	      (setter+getter-names '()) )
     (if (null? slot-names)
@@ -760,13 +795,13 @@
            behavior
            getter-name
            (lambda (self)
-             (vector-ref self index)))
+             (ivar-ref self index)))
           
           (primAddSelector:withMethod:
            behavior
            setter-name
            (lambda (self newVal)
-             (vector-set! self index newVal)
+             (ivar-set! self index newVal)
              self))
           
           (loop (+ index 1)
@@ -917,13 +952,14 @@
 (define (behavior thing)    ;; @@FIXME: optimize dispatch
   ;; Answer method-dictionary for thing
   (case thing  
-    ;; immediates -- tagtype -> err
-    ((#t)	st-true-behavior)
-    ((#f)	st-false-behavior)
+    ;; literal immediates -- tagtype -> err
+    ((st-true #t)	st-true-behavior)
+    ((st-false #f)	st-false-behavior)
+    ((st-nil '())   st-nil-behavior)
 ;; eof-object -- err
     (else
      (cond  
-      ((st-object? thing) (vector-ref thing st-obj-behavior-index))
+      ((st-object? thing) (st-obj-behavior thing))
       ((number?  thing)
        (cond
         ((integer? thing)  st-integer-behavior)
@@ -935,11 +971,11 @@
                      "Unknown Scheme number representation"
                      thing))
        ))
-      ((vector? thing)	   st-array-behavior)
+;;      ((vector? thing)	   st-array-behavior)
       ((string? thing)     st-string-behavior) 
       ((symbol? thing)     st-symbol-behavior) 
       ((procedure? thing)  st-blockClosure-behavior) 
-      ((bytevector? thing) st-bytearray-behavior)   
+;;      ((bytevector? thing) st-bytearray-behavior)   
       ((char?    thing)    st-character-behavior) 
       ((port? thing)
        (cond
@@ -972,8 +1008,10 @@
       ((condition? thing)     st-condition-behavior)
       ;; hashtable; other records & record types 5
       ;; @@FIXME ...
-      ((or (null? thing) (eq? thing (void)))   st-nil-behavior)
-      (else (error 'behavior
+      ((st-nil? thing)   st-nil-behavior) ;; '() or (void)
+      (else
+       ;;(format #f "~a" thing)
+       (error 'behavior
                    "#behavior can't deal with other Scheme types yet"
                    thing))
     ) ) )
@@ -1155,11 +1193,19 @@
          "My subclass should have overwridden this method"
          self))
 
-(define (st-obj-copy st-obj)
-  (unless (st-object? st-obj)
+;;; Nota bene: if st-obj-data is other than a vector
+;;;  or bytevector, I need to be updated..
+(define (st-obj-copy obj)
+  (unless (st-object? obj)
     (error 'st-object-copy
-           "Not a Smalltalk object!" st-obj))
-  (vector-copy st-obj)) ;; shallow copy
+           "Not a Smalltalk object!" obj))
+  (let ( (data (st-obj-data obj)) )
+    ;; shallow copy
+    (make-st-obj (st-obj-behavior obj)
+                 (if (bytevector? data)
+                     (bytevector-copy data)
+                     (vector-copy data)))
+) )
 
 ;;;
 ;;; Scheme Conditions

@@ -244,11 +244,11 @@
           (cond
             ;; NB: vector-copy works for all St objects
             ((st-object? self)  (st-obj-copy self))
-            ((vector? self)     (vector-copy self)) 
+;;            ((vector? self)     (vector-copy self)) 
             ((string? self)     (string-copy self))
             ((symbol? self)     (symbol-copy self))
             ((procedure?  self) (procedure-copy  self))
-            ((bytevector? self) (bytevector-copy self))
+;;            ((bytevector? self) (bytevector-copy self))
             ((hashtable?  self) (hashtable-copy  self))
             ((list? self)       (list-copy self))
             ;;@@ environment, port, ..?
