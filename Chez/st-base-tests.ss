@@ -43,7 +43,7 @@
   ;; test ibject with both names & indexed slots
   (add-getters&setters test-behavior 0 '(foo bar baz))
   (primAddArrayAccessors:start:at:atput:length:
-   test-behavior array-start-index vector-ref vector-set! vector-length)
+   test-behavior array-start-index array-ref array-set! array-length)
   (set! indexed+named-slots-obj
         (make-st-object test-behavior
                         (+ num-named-slots num-indexed-slots)))
@@ -55,10 +55,10 @@
   (perform:with: indexed+named-slots-obj 'foo: 'mobyFoo)
   (perform:with: indexed+named-slots-obj 'baz: #\Z)
 
-  (set! aByteVector (make-st-bytearray 4 5))
+  (set! aByteVector (make-st-bytevector st-bytearray-behavior 4 5))
   (perform:with:with: aByteVector 'at:put: 1 11)
   (perform:with:with: aByteVector 'at:put: 3 33)
-  (set! anArray (vector 1 2 3 4 5))
+  (set! anArray (make-st-obj st-array-behavior (vector 1 2 3 4 5)))
   (perform:with:with: anArray 'at:put: 5 "five")
 ) )
 

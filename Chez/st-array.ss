@@ -15,7 +15,7 @@
    'Array st-nil st-nil)
 )
 (primAddArrayAccessors:start:at:atput:length:
- st-array-behavior 0 ivar-ref ivar-set! vector-length)
+ st-array-behavior 0 ivar-ref ivar-set! array-length)
 (rebase-mdict! Array st-array-behavior)
 
 (define ByteArray

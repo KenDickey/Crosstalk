@@ -103,13 +103,24 @@
 ;;; internal mechanics
    behavior ;; (behavior object) -> answers a method dictionary
    add-getters&setters ;; internal
+   make-st-obj
    st-obj-behavior	; (st-obj-behavior st-obj)
    st-obj-behavior-set!	; (st-obj-behavior-set! st-obj new-behavior)
    st-obj-data
-   bytevar-length
+   st-obj-data-set!   
+   make-st-bytevector
+   st-bytevector?
    bytevar-ref
    bytevar-set!
-   ;;			;  -> # vector slots less header
+   bytevar-length
+   scm-bytevector->st-bytevector ; primop
+   make-st-array
+   st-array?
+   array-ref
+   array-set!
+   array-length
+   scm-vector->st-array ; primop
+   ;;
    addSelector:withMethod:
    addSelector:withMethod:arity:   
 
@@ -264,10 +275,10 @@
 (define (st-nil? val)
   (or (null? val) (unspecified? val)))
 
-;; Share empty singletons if we can
-(define st-empty-vector     (make-vector 0))
-(define st-empty-bytevector (make-bytevector 0))
-(define st-empty-string     "")
+;; Share empty Scheme singletons if we can
+(define empty-vector     (make-vector 0))
+(define empty-bytevector (make-bytevector 0))
+(define empty-string     "")
 
 
 ;;; ============================================
@@ -716,14 +727,14 @@
 
 (define st-object? st-obj?)
 
-(define (st-object-num-ivars obj) ;; Unchecked!
-  (vector-length (st-obj-data obj)))
+(define (st-object-num-ivars st-obj) ;; Unchecked!
+  (vector-length (st-obj-data st-obj)))
 
-(define (ivar-ref obj index) ;; Unchecked
-  (vector-ref (st-obj-data obj) index))
+(define (ivar-ref st-obj index) ;; Unchecked
+  (vector-ref (st-obj-data st-obj) index))
 
-(define (ivar-set! obj index newVal) ;; Unchecked
-  (vector-set! (st-obj-data obj) index newVal))
+(define (ivar-set! st-obj index newVal) ;; Unchecked
+  (vector-set! (st-obj-data st-obj) index newVal))
 
 (define (make-st-object behavior num-object-slots)
   (make-st-obj behavior
@@ -756,6 +767,13 @@
 
 (define (bytevar-length obj) (bytevector-length (st-obj-data obj)))
 
+(define (scm-bytevector->st-bytevector bVector) ;; Note: not a st-array
+  (if (vector? bVector)
+      (make-st-obj st-bytearray-behavior bVector) ; wrap, no copy
+      (error
+       (format #f "vec->array expected a Scheme vector ~a" bVector)
+       bVector)))
+
 
 (define-record-type (st-array
                      make-st-array
@@ -773,6 +791,15 @@
 
 (define array-set! ivar-set!) ;; Unchecked
 
+(define (array-length st-obj)
+  (vector-length (st-obj-data st-obj)))
+
+(define (scm-vector->st-array aVector) ;; Note: not a st-array
+  (if (vector? aVector)
+      (make-st-obj st-array-behavior aVector) ; wrap, no copy
+      (error
+       (format #f "vec->array expected a Scheme vector ~a" aVector)
+       aVector)))
 
 ;; Done at class creation
 ;; Returns list of setter & getter name symbols
@@ -826,7 +853,7 @@
          (if (< pre-start vec-index (primLength self))
              (primAt: self vec-index)
              (error 'at:
-                    "Index out of range"
+                    (format #f "Index out of range ~a" user-index)
                     user-index))))
    )
 
@@ -841,7 +868,7 @@
                (primAt:put: self vec-index newVal)
                self)
              (error 'at:put:
-                    "Index out of range"
+                    (format #f "Index out of range ~a" user-index)
                     user-index))))
      )
 
@@ -858,7 +885,7 @@
                             (aBlock original-elt))
                self)
              (error 'at:modify:
-                    "Index out of range"
+                    (format #f "Index out of range ~a" user-index)
                     user-index)))) 
      )
 
@@ -968,21 +995,21 @@
         ((complex?  thing) st-complex-behavior)  
         ;; FIXME:: Scaled Decimal
         (else (error 'behavior
-                     "Unknown Scheme number representation"
+                     (format #f "Unknown Scheme number representation ~a" thing)
                      thing))
        ))
-;;      ((vector? thing)	   st-array-behavior)
+;; now wrapped      ((vector? thing)	   st-array-behavior)
       ((string? thing)     st-string-behavior) 
       ((symbol? thing)     st-symbol-behavior) 
       ((procedure? thing)  st-blockClosure-behavior) 
-;;      ((bytevector? thing) st-bytearray-behavior)   
+;; now wrapped     ((bytevector? thing) st-bytearray-behavior)   
       ((char?    thing)    st-character-behavior) 
       ((port? thing)
        (cond
         ((textual-port? thing) st-char-stream-behavior)
         ((binary-port?  thing) st-byte-stream-behavior)
         (else
-         (error 'behavior "Wierd port: " thing)))
+         (error 'behavior (format #f "Wierd port: ~a" thing) thing)))
       )
       ((hashtable? thing)
        (if (eq? eq? (hashtable-equivalence-function thing))
@@ -1012,7 +1039,7 @@
       (else
        ;;(format #f "~a" thing)
        (error 'behavior
-                   "#behavior can't deal with other Scheme types yet"
+                   (format #f "#behavior can't deal with other Scheme types yet ~a" thing)
                    thing))
     ) ) )
 )
@@ -1190,7 +1217,7 @@
 
 (define (subclassResponsibility self)
   (error 'subclassResponsibility
-         "My subclass should have overwridden this method"
+         (format #f "My subclass should have overwridden this method ~a" self)
          self))
 
 ;;; Nota bene: if st-obj-data is other than a vector
@@ -1198,7 +1225,7 @@
 (define (st-obj-copy obj)
   (unless (st-object? obj)
     (error 'st-object-copy
-           "Not a Smalltalk object!" obj))
+           (format #f "Not a Smalltalk object! ~a" obj) obj))
   (let ( (data (st-obj-data obj)) )
     ;; shallow copy
     (make-st-obj (st-obj-behavior obj)

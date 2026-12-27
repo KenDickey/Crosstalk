@@ -37,7 +37,7 @@
   (newline))
 
 (import (simple-regression-testing))
-(verbose-test-output? #t) ;@@#f@@
+(verbose-test-output? #f)
 (break-on-test-error? #t) ;@@#f@@
 
 (define (test-from core-nameSym)

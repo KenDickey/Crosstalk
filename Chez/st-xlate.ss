@@ -473,12 +473,12 @@
 
 ;;; Static Array
 (define (xlateArray ast)
-  (list 'quote (list->vector (map AST->scm (astArray-elements ast))))
+  `(scm-vector->st-array (list->vector (map AST->scm (astArray-elements ast))))
 )
 
 
 (define (xlateDynamicArray ast)
-  `(vector ,@(map AST->scm (astDynamicArray-element-expressions ast)))
+  `(scm-vector->st-array ,@(map AST->scm (astDynamicArray-element-expressions ast)))
 )
 
 
