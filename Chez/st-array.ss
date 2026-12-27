@@ -24,7 +24,7 @@
    'ByteArray st-nil st-nil)
   )
 (primAddArrayAccessors:start:at:atput:length:
- st-bytearray-behavior 0 bytevar-ref bytevar-set! bytevar-length)
+ st-bytearray-behavior 0 bytearray-ref bytearray-set! bytearray-length)
 (rebase-mdict! ByteArray st-bytearray-behavior)
 
 ;;;======================================================
@@ -34,11 +34,11 @@
 ;;(define (vector-for-each proc vec)
 ;;  (for-each proc (vector->list vec)))
 
-(define (bytevector-for-each proc bvec)
-  (let ( (size (bytevector-length bvec)) )
+(define (bytearray-for-each proc bvec)
+  (let ( (size (bytearray-length bvec)) )
     (let loop ( (index 0) )
       (when (< index size)
-        (proc (bytevector-ref bvec index))
+        (proc (bytearray-ref bvec index))
         (loop (+ 1 index)))
       ) ) )
 
@@ -150,7 +150,7 @@
      (class Array)
      'basicNew:
      (lambda (self size)
-       (make-st-array Array size)))
+       (make-st-array Array (make-vector size st-nil))))
 
 (addSelector:withMethod:
      (class Array)
@@ -163,39 +163,31 @@
      (class Array)
      'new
      (lambda (self)
-       (make-st-array Array 0)))
+       (make-st-array Array empty-vector)))
 
 (addSelector:withMethod:
      (class Array)
      'with:
      (lambda (self anObject)
-       (let ( (newObj (make-st-array Array 0)) )
-         (st-obj-data-set! newObj (vector anObject))
-         newObj)))
+       (make-st-array Array (vector anObject))))
 
 (addSelector:withMethod:
      (class Array)
      'with:with:
      (lambda (self obj1 obj2)
-       (let ( (newObj (make-st-array Array 0)) )
-         (st-obj-data-set! newObj (vector obj1 obj2))
-         newObj)))
+       (make-st-array Array (vector obj1 obj2))))
 
 (addSelector:withMethod:
      (class Array)
      'with:with:with:
      (lambda (self obj1 obj2 obj3)
-       (let ( (newObj (make-st-array Array 0)) )
-         (st-obj-data-set! newObj (vector obj1 obj2 obj3))
-         newObj)))
+       (make-st-array Array (vector obj1 obj2 obj3))))
 
 (addSelector:withMethod:
      (class Array)
      'with:with:with:with:
      (lambda (self obj1 obj2 obj3 obj4)
-       (let ( (newObj (make-st-array Array 0)) )
-         (st-obj-data-set! newObj (vector obj1 obj2 obj3 obj4))
-         newObj)))
+       (make-st-array Array (vector obj1 obj2 obj3 obj4))))
 
 (addSelector:withMethod:
      (class Array)
@@ -206,10 +198,7 @@
                        'do:
                        (lambda (elt)
                          (set! elts (cons elt elts))))
-         (let ( (newObj (make-st-array Array 0)) )
-           (st-obj-data-set! newObj (list->vector (reverse elts)))
-           newObj)
-)))
+         (make-st-array Array (list->vector (reverse elts))))))
 
 (addSelector:withMethod:
      Array
@@ -243,7 +232,7 @@
             (when (predicate? each)
               (set! results (cons each results))))
           vec)
-         (list->vector (reverse results))))
+         (make-st-array Array (list->vector (reverse results)))))
 )
 
 (addSelector:withMethod:
@@ -314,7 +303,7 @@
      (class ByteArray)
      'basicNew:
      (lambda (self size)
-       (make-st-bytevector ByteArray size 0)))
+       (make-st-bytearray ByteArray empty-bytevector)))
 
 (addSelector:withMethod:
      (class ByteArray)
@@ -332,11 +321,10 @@
      (class ByteArray)
      'withAll:
      (lambda (self aCollection)
-       (let* ( (size (perform: self 'size))
-               (newByteArray (make-st-bytevector ByteArray size 0))
+       (let* ( (size (perform: aCollection 'size))
+               (bvec (make-bytevector size 0))
                ;; cache constant method
                (at: (primLookup: (behavior aCollection) 'at:))
-               (bvec (st-obj-data newByteArray))
              )
          (let loop ( (index 0) )
            (when (< index size) ;; Scheme 0 based
@@ -345,20 +333,20 @@
                   index
                   (at: aCollection (+ 1 index))) ;; ST 1 based
              (loop (+ index 1)))
-             newByteArray))))
+           (make-bytearray ByteArray bvec)))))
 
 (addSelector:withMethod:
      ByteArray
      'basicSize
      (lambda (self)
-       (bytevar-length self)))
+       (bytevector-length (st-obj-data self))))
 
 (addSelector:withMethod:
      ByteArray
      'printOn:
      (lambda (self port)
        (display "#[ " port)
-       (bytevector-for-each
+       (bytearray-for-each
         (lambda (each)
           ($: each 'printOn: port)
           (display " " port))
@@ -370,7 +358,7 @@
      ByteArray
      'do:
      (lambda (self aBlock)
-       (bytevector-for-each aBlock (st-obj-data self))
+       (bytearray-for-each aBlock (st-obj-data self))
        self))
 
 
@@ -384,14 +372,14 @@
      'asString
      (lambda (self)
        (let* ( (bvec (st-obj-data self))
-               (strLen (bytevector-length bvec))
+               (strLen (bytearray-length bvec))
                (result (make-string strLen #\space))
              )
          (let loop ( (index 0) )
            (when (< index strLen)
              (string-set! result
                           index
-                          (integer->char (bytevector-ref bvec index)))
+                          (integer->char (bytearray-ref bvec index)))
              (loop (+ index 1))))
          result))
      )

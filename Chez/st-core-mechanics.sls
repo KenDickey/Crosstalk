@@ -108,18 +108,22 @@
    st-obj-behavior-set!	; (st-obj-behavior-set! st-obj new-behavior)
    st-obj-data
    st-obj-data-set!   
-   make-st-bytevector
-   st-bytevector?
-   bytevar-ref
-   bytevar-set!
-   bytevar-length
-   scm-bytevector->st-bytevector ; primop
+   make-st-bytearray
+   st-bytearray?
+   bytearray-ref
+   bytearray-set!
+   bytearray-length
+   bytevector->bytearray
    make-st-array
    st-array?
    array-ref
    array-set!
    array-length
-   scm-vector->st-array ; primop
+   vector->array
+   ;; Scheme singleton values
+   empty-vector
+   empty-bytevector 
+   empty-string
    ;;
    addSelector:withMethod:
    addSelector:withMethod:arity:   
@@ -341,7 +345,8 @@
 )
 
 
-(define list->st-array list->vector)
+(define (list->array scm-list)
+  (vector->array (list->vector scm-list)))
 
 (define (ensure-st-array args)
   ;; args are a list captured by a .rest
@@ -359,7 +364,7 @@
              )
             (else rev-args)))
          )
-    (list->st-array (reverse reversed-args))
+    (list->array (reverse reversed-args))
 ) )
 
 ;; All methods in Smalltalk have an exact number of arguments
@@ -551,11 +556,11 @@
     (display "a list of length ")
     (display (length obj))
     )
-   ((vector? obj)
+   ((st-array? obj)
     (display "an array of length ")
     (display (vector-length (st-obj-data obj)))
     )
-   ((bytevector? obj)
+   ((st-bytearray? obj)
     (display "a bytevector of length ")
     (display (bytevector-length (st-obj-data obj)))
     )
@@ -743,49 +748,27 @@
 
 ;; Scheme wrapped composits: vector, bytevector
 
-(define-record-type (st-bytevector
-                     make-st-bytevector
-                     st-bytevector?)
-  (parent st-obj)
-  (protocol
-   (lambda (c)
-     (lambda (behavior num-bytes initialValue)
-       ((c behavior
-           (make-bytevector num-bytes
-                            (if (and (integer? initialValue)
-                                     (<= 0 initialValue 255))
-                                initialValue
-                                0)))
-        )
-) ) ) )
+(define-record-type st-bytearray (parent st-obj))
 
-(define (bytevar-ref obj index) ;; Unchecked
-  (bytevector-ref (st-obj-data obj) index))
+(define (bytearray-ref st-obj index) ;; Unchecked
+  (bytevector-ref (st-obj-data st-obj) index))
 
-(define (bytevar-set! obj index newVal) ;; Unchecked
-  (bytevector-set! (st-obj-data obj) index newVal))
+(define (bytearray-set! st-obj index newVal) ;; Unchecked
+  (bytevector-set! (st-obj-data st-obj) index newVal))
 
-(define (bytevar-length obj) (bytevector-length (st-obj-data obj)))
+(define (bytearray-length st-obj) (bytevector-length (st-obj-data st-obj)))
 
-(define (scm-bytevector->st-bytevector bVector) ;; Note: not a st-array
-  (if (vector? bVector)
+(define (bytevector->bytearray  bVector) ;; Note: not a st-array
+  (if (bytevector? bVector)
       (make-st-obj st-bytearray-behavior bVector) ; wrap, no copy
       (error
-       (format #f "vec->array expected a Scheme vector ~a" bVector)
+       (format #f
+               "bytevector->bytearray expected a Scheme bytevector ~a"
+               bVector)
        bVector)))
 
 
-(define-record-type (st-array
-                     make-st-array
-                     st-array?)
-  (parent st-obj)
-  (protocol
-   (lambda (c)
-     (lambda (behavior num-slots)
-       ((c behavior
-           (make-vector num-slots st-nil)))
-      )
-) ) )
+(define-record-type st-array (parent st-obj))
 
 (define array-ref ivar-ref) ;; Unchecked
 
@@ -794,11 +777,11 @@
 (define (array-length st-obj)
   (vector-length (st-obj-data st-obj)))
 
-(define (scm-vector->st-array aVector) ;; Note: not a st-array
+(define (vector->array aVector) ;; Note: not a st-array
   (if (vector? aVector)
       (make-st-obj st-array-behavior aVector) ; wrap, no copy
       (error
-       (format #f "vec->array expected a Scheme vector ~a" aVector)
+       (format #f "vector->array expected a Scheme vector ~a" aVector)
        aVector)))
 
 ;; Done at class creation

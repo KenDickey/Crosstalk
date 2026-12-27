@@ -1,5 +1,5 @@
 
-(compile-imported-libraries #f) ;; @@#t)
+(compile-imported-libraries #t)
 (print-length 30)
 (print-level 6)
 
