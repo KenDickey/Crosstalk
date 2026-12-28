@@ -55,10 +55,10 @@
   (perform:with: indexed+named-slots-obj 'foo: 'mobyFoo)
   (perform:with: indexed+named-slots-obj 'baz: #\Z)
 
-  (set! aByteVector (make-st-bytevector st-bytearray-behavior 4 5))
+  (set! aByteVector (bytevector->bytearray (make-bytevector 4 5)))
   (perform:with:with: aByteVector 'at:put: 1 11)
   (perform:with:with: aByteVector 'at:put: 3 33)
-  (set! anArray (make-st-obj st-array-behavior (vector 1 2 3 4 5)))
+  (set! anArray (vector->array (vector 1 2 3 4 5)))
   (perform:with:with: anArray 'at:put: 5 "five")
 ) )
 
