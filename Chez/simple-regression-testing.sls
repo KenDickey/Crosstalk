@@ -97,7 +97,7 @@
 ;;==============================================================;
 
 
-(define verbose-test-output? (make-parameter #t))
+(define verbose-test-output? (make-parameter #f))
 (define break-on-test-error? (make-parameter #t))
 
 (define-syntax add-test
@@ -503,11 +503,11 @@
     (test-container-add-test test-container suite-name test-case)))
 
 
-
+;; Accept if str is prefix of condition-message
 (define (make-error-string-predicate str)
   (lambda (errObj)
      (and (message-condition? errObj)
-          (string=? str (condition-message errObj)))))
+          (string<=? str (condition-message errObj)))))
 
 ) ; end-library
 

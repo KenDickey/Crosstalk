@@ -760,7 +760,7 @@
 
 (define (bytevector->bytearray  bVector) ;; Note: not a st-array
   (if (bytevector? bVector)
-      (make-st-obj st-bytearray-behavior bVector) ; wrap, no copy
+      (make-st-bytearray st-bytearray-behavior bVector) ; wrap, no copy
       (error
        (format #f
                "bytevector->bytearray expected a Scheme bytevector ~a"
@@ -779,7 +779,7 @@
 
 (define (vector->array aVector) ;; Note: not a st-array
   (if (vector? aVector)
-      (make-st-obj st-array-behavior aVector) ; wrap, no copy
+      (make-st-array st-array-behavior aVector) ; wrap, no copy
       (error
        (format #f "vector->array expected a Scheme vector ~a" aVector)
        aVector)))
