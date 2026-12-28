@@ -30,6 +30,13 @@
 ;;        time<=? time<? time=? time>=? time>?)
 ;;  )
 
+;; truncate/ is r7rs
+(define (truncate/ a b)
+  (let* ( (quot (quotient a b))
+          (rem (remainder a b))
+        )
+  (values quot rem)))
+
 (define DateAndTime
   (newSubclassName:iVars:cVars:
    Magnitude

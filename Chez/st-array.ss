@@ -333,7 +333,7 @@
                   index
                   (at: aCollection (+ 1 index))) ;; ST 1 based
              (loop (+ index 1)))
-           (make-bytearray ByteArray bvec)))))
+           (make-st-bytearray ByteArray bvec)))))
 
 (addSelector:withMethod:
      ByteArray

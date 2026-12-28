@@ -188,11 +188,12 @@
         'basicSize ;; number of indexable slots in basic object
         (lambda (self)
           (cond
-            ((st-object? self)  (st-object-length self))
-            ((vector? self)     (vector-length self))
+            ((st-bytearray? self)  (bytearray-length self))
+            ((st-object? self)  (st-object-num-ivars self))
+            ;;((vector? self)     (vector-length self))
             ((string? self)     (string-length self))
             ((symbol? self)     (symbol-length self))
-            ((bytevector? self) (bytevector-length self))
+            ;;((bytevector? self) (bytevector-length self))
             (else 0)
         ) )
 )
@@ -202,11 +203,12 @@
         'basicSize ;; number of indexable slots in basic object
         (lambda (self)
           (cond
-            ((st-object? self)  (st-object-length self))
-            ((vector? self)     (vector-length self))
+            ((st-bytearray? self)  (bytearray-length self))
+            ((st-object? self)  (st-object-num-ivars self))
+           ;; ((vector? self)     (vector-length self))
             ((string? self)     (string-length self))
             ((symbol? self)     (symbol-length self))
-            ((bytevector? self) (bytevector-length self))
+           ;; ((bytevector? self) (bytevector-length self))
             (else 0)
         ) )
 )

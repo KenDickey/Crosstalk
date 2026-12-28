@@ -29,33 +29,30 @@
 
 ;; (dict->alist (condition->dictionary zero-divide))
 ;; ==>
-;; ( (isMessage . #t) (isFormat . #t)
-;;   (message . "undefined for ~s")
-;;   (isIrritants . #t) (irritants 0)
-;;   (isWho . #t)       (who . /)
-;;   (isContinuation . #t)  (k . #<system continuation in dynamic-wind>)
-;;   (isAssertion . #t)
-;; )
+;; ((isAssertion . #t) (k . #<system continuation in dynamic-wind>)
+;;   (isMessage . #t) (isFormat . #t) (irritants 0) (who . /)
+;;   (isIrritants . #t) (message . "undefined for ~s")
+;;   (isWho . #t) (isContinuation . #t))
+
 
 ;; (dict->alist (condition->dictionary frob-error))
 ;; ==>
-;; ( (isMessage . #t) (isFormat . #t)
-;;   (message . "invalid message argument ~s (who = ~s, irritants = ~s)")
-;;   (isIrritants . #t) (irritants a "frob" ("bee" #\c 47))
-;;   (isWho . #t)       (who . error) 
-;;   (isContinuation . #t) (k . #<system continuation in dynamic-wind>)
-;;   (isAssertion . #t) 
-;; )
+;; ((isAssertion . #t) (k . #<system continuation in dynamic-wind>)
+;;   (isMessage . #t) (isFormat . #t)
+;;   (irritants a "frob" ("bee" #\c 47)) (who . error)
+;;   (isIrritants . #t)
+;;   (message
+;;     .
+;;     "invalid message argument ~s (who = ~s, irritants = ~s)")
+;;   (isWho . #t) (isContinuation . #t))
 
 ;; (dict->alist (condition->dictionary write-to-non-port))
 ;; ==>
-;; ( (isMessage . #t) (isFormat . #t)
-;;   (message . "~s is not a textual output port")
-;;   (isIrritants . #t) (irritants 0)
-;;   (isWho . #t)       (who . write)
-;;   (isContinuation . #t) (k . #<system continuation in dynamic-wind>)
-;;   (isAssertion . #t) 
-;;   )
+;; ((isAssertion . #t) (k . #<system continuation in dynamic-wind>)
+;;   (isMessage . #t) (isFormat . #t) (irritants 0) (who . write)
+;;   (isIrritants . #t)
+;;   (message . "~s is not a textual output port") (isWho . #t)
+;;   (isContinuation . #t))
 
 
 (define (cleanup-st-conditions)
@@ -71,12 +68,12 @@
 (add-equal-test 'st-conditions
    st-true
   (let ( (zd (condition->dictionary zero-divide)) )
-    ($: ($ (hashtable-keys zd) 'asSet)
+    ($: ($ (vector->array (hashtable-keys zd)) 'asSet)
 	'=
-	($ (list->vector
-       '(isMessage isFormat irritants who k isContinuation
-		 isAssertion isIrritants message isWho))
-     'asSet)))
+	($ (vector->array
+             '#(isMessage isFormat irritants who k isContinuation
+		         isAssertion isIrritants message isWho))
+           'asSet)))
   "zero-divide condition asDictionary")
 
 (add-equal-test 'st-conditions
@@ -94,12 +91,12 @@
 (add-equal-test 'st-conditions
    st-true
   (let ( (fe (condition->dictionary frob-error)) )
-    ($: ($ (hashtable-keys fe) 'asSet)
+    ($: ($ (vector->array (hashtable-keys fe)) 'asSet)
 	'=
-	($ (list->vector
-	       '(isMessage isFormat irritants who k isContinuation
+	($ (vector->array
+	    '#(isMessage isFormat irritants who k isContinuation
 	         isAssertion isIrritants message isWho))
-      'asSet)))
+           'asSet)))
   "Scheme error condition asDictionary")
 
 (add-equal-test 'st-conditions
