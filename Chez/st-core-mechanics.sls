@@ -768,8 +768,10 @@
 	) ) ;; let loop
   )
 
+;; NB: fo UNwrapped vector, bytevector
 (define (primAddArrayAccessors:start:at:atput:length:
 	 behavior start-index primAt: primAt:put: primLength)
+  ;; start-index used for named+index ivars, else 0
   ;; #at: #at:put: #basicSize #at:modify
   (let ( (pre-start (- start-index 1)) )
 
@@ -777,8 +779,8 @@
      behavior
      'at:
      (lambda (self user-index)
-       ;; NB: ST 1-based, Scheme 0-based
        (let ( (vec-index (+ start-index user-index -1)) )
+         ;; NB: ST 1-based, Scheme 0-based
          (if (< pre-start vec-index (primLength self))
              (primAt: self vec-index)
              (error 'at:
@@ -790,8 +792,8 @@
      behavior
      'at:put:
      (lambda (self user-index newVal)
-       ;; NB: ST 1-based, Scheme 0-based
        (let ( (vec-index (+ start-index user-index -1)) )
+         ;; NB: ST 1-based, Scheme 0-based
          (if (< pre-start vec-index (primLength self))
              (begin
                (primAt:put: self vec-index newVal)
@@ -805,8 +807,8 @@
      behavior
      'at:modify:
      (lambda (self user-index aBlock)
-       ;; NB: ST 1-based, Scheme 0-based
        (let ( (vec-index (+ start-index user-index -1)) )
+         ;; NB: ST 1-based, Scheme 0-based
          (if (< pre-start vec-index (vector-length self))
              (let ( (original-elt (vector-ref self vec-index)) )
                (primAt:put: self

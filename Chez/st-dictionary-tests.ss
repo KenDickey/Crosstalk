@@ -43,7 +43,7 @@
       'keysDo:
       (lambda (k)
         (set! keys (cons k keys))))
-    (format #t "~n ~a" keys) ;@@DEBUG
+;;    (format #t "~n ~a" keys) ;@@DEBUG
     ($: ($ (vector 'a 'c 'b) 'asSet)
         '=
         ($ (list->vector keys) 'asSet)))

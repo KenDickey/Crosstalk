@@ -254,7 +254,8 @@
        (let ( (iSet ($ IdentitySet 'new)) )
          ($: self
              'keysDo:
-             (lambda (sel) ($: iSet 'add: sel)))))
+             (lambda (sel) ($: iSet 'add: sel)))
+         iSet))
 )
 
 (addSelector:withMethod:

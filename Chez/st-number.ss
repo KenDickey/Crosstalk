@@ -135,15 +135,25 @@ Here are some example of my protocol:
     (error 'printOn:base:showRadix:
            "unsupported for this recevier"
            integer))
+  (let ( (numStr
+          (if (memq radix '(2 8 10 16))
+              (number->string (abs integer) radix)
+              (radix-string (abs integer) radix)))
+       )
   (if showRadix?
       (format port
               (if (negative? integer) "-~ar~a" "~ar~a")
               radix
-              (number->string (abs integer) radix))
+              numStr)
       (format port
               (if (negative? integer) "-~a" "~a")
-              (number->string (abs integer) radix)))
-)
+              numStr))
+) )
+
+(define (radix-string int radix)
+  ;; Smalltalk supports base 2..36
+  (error (format #f "FIXME: UNsupported radix ~a" radix) radix)
+  )
 
 
 

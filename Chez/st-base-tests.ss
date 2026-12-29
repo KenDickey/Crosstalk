@@ -43,7 +43,7 @@
   ;; test ibject with both names & indexed slots
   (add-getters&setters test-behavior 0 '(foo bar baz))
   (primAddArrayAccessors:start:at:atput:length:
-   test-behavior array-start-index array-ref array-set! array-length)
+   test-behavior array-start-index ivar-ref ivar-set! st-object-num-ivars)
   (set! indexed+named-slots-obj
         (make-st-object test-behavior
                         (+ num-named-slots num-indexed-slots)))

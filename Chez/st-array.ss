@@ -95,7 +95,7 @@
      (lambda (self)
        (let* ( (newSet
                 (perform:with: Set
-                              'new: (vector-length vec)))
+                              'new: (vector-length self)))
              )
          (vector-for-each
           (lambda (elt)
@@ -110,7 +110,7 @@
      (lambda (self)
        (let ( (newSet
                 (perform:with: IdentitySet
-                               'new: (vector-length vec)))
+                               'new: (vector-length self)))
             )
          (vector-for-each
           (lambda (elt)
@@ -158,7 +158,7 @@
      (class Array)
      'new:
      (lambda (self size)
-       (perform: (perform:with: self 'basicNew: size)
+       (perform: (make-vector size st-nil)
                  'initialize)))
 
 (addSelector:withMethod:
