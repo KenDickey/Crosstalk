@@ -43,9 +43,10 @@
       'keysDo:
       (lambda (k)
         (set! keys (cons k keys))))
+    (format #t "~n ~a" keys) ;@@DEBUG
     ($: ($ (vector 'a 'c 'b) 'asSet)
         '=
-        ($ keys 'asSet)))
+        ($ (list->vector keys) 'asSet)))
   "keysDo:")
 
 (add-equal-test 'st-dictionary
@@ -68,7 +69,7 @@
         (set! total (+ total v))))
     (vector ($: ($ keys 'asSet)
 		'=
-		($ (list->vector '(a c b)) 'asSet))
+		($ '#(a c b) 'asSet))
 	    total))
   "keysAndValuesDo:")
 

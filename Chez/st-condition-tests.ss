@@ -68,12 +68,11 @@
 (add-equal-test 'st-conditions
    st-true
   (let ( (zd (condition->dictionary zero-divide)) )
-    ($: ($ (vector->array (hashtable-keys zd)) 'asSet)
+    ($: ($ (hashtable-keys zd) 'asSet)
 	'=
-	($ (vector->array
-             '#(isMessage isFormat irritants who k isContinuation
+	($ '#(isMessage isFormat irritants who k isContinuation
 		         isAssertion isIrritants message isWho))
-           'asSet)))
+           'asSet))
   "zero-divide condition asDictionary")
 
 (add-equal-test 'st-conditions
@@ -91,11 +90,11 @@
 (add-equal-test 'st-conditions
    st-true
   (let ( (fe (condition->dictionary frob-error)) )
-    ($: ($ (vector->array (hashtable-keys fe)) 'asSet)
+    ($: ($ (hashtable-keys fe) 'asSet)
 	'=
-	($ (vector->array
-	    '#(isMessage isFormat irritants who k isContinuation
-	         isAssertion isIrritants message isWho))
+	($ '#(isMessage isFormat irritants
+               who k isContinuation
+	       isAssertion isIrritants message isWho)
            'asSet)))
   "Scheme error condition asDictionary")
 

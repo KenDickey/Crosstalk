@@ -108,18 +108,6 @@
    st-obj-behavior-set!	; (st-obj-behavior-set! st-obj new-behavior)
    st-obj-data
    st-obj-data-set!   
-   make-st-bytearray
-   st-bytearray?
-   bytearray-ref
-   bytearray-set!
-   bytearray-length
-   bytevector->bytearray
-   make-st-array
-   st-array?
-   array-ref
-   array-set!
-   array-length
-   vector->array
    ;; Scheme singleton values
    empty-vector
    empty-bytevector 
@@ -344,10 +332,6 @@
    )
 )
 
-
-(define (list->array scm-list)
-  (vector->array (list->vector scm-list)))
-
 (define (ensure-st-array args)
   ;; args are a list captured by a .rest
   ;; Flatten & vectorise into st-array
@@ -364,7 +348,7 @@
              )
             (else rev-args)))
          )
-    (list->array (reverse reversed-args))
+    (list->vector (reverse reversed-args))
 ) )
 
 ;; All methods in Smalltalk have an exact number of arguments
@@ -556,13 +540,13 @@
     (display "a list of length ")
     (display (length obj))
     )
-   ((st-array? obj)
+   ((vector? obj)
     (display "an array of length ")
-    (display (vector-length (st-obj-data obj)))
+    (display (vector-length obj))
     )
-   ((st-bytearray? obj)
+   ((bytevector? obj)
     (display "a bytevector of length ")
-    (display (bytevector-length (st-obj-data obj)))
+    (display (bytevector-length obj))
     )
    ((number? obj)
     (display "a number with value: ")
@@ -745,44 +729,6 @@
   (make-st-obj behavior
                (make-vector num-object-slots st-nil)))
 
-
-;; Scheme wrapped composits: vector, bytevector
-
-(define-record-type st-bytearray (parent st-obj))
-
-(define (bytearray-ref st-obj index) ;; Unchecked
-  (bytevector-ref (st-obj-data st-obj) index))
-
-(define (bytearray-set! st-obj index newVal) ;; Unchecked
-  (bytevector-set! (st-obj-data st-obj) index newVal))
-
-(define (bytearray-length st-obj) (bytevector-length (st-obj-data st-obj)))
-
-(define (bytevector->bytearray  bVector) ;; Note: not a st-array
-  (if (bytevector? bVector)
-      (make-st-bytearray st-bytearray-behavior bVector) ; wrap, no copy
-      (error
-       (format #f
-               "bytevector->bytearray expected a Scheme bytevector ~a"
-               bVector)
-       bVector)))
-
-
-(define-record-type st-array (parent st-obj))
-
-(define array-ref ivar-ref) ;; Unchecked
-
-(define array-set! ivar-set!) ;; Unchecked
-
-(define (array-length st-obj)
-  (vector-length (st-obj-data st-obj)))
-
-(define (vector->array aVector) ;; Note: not a st-array
-  (if (vector? aVector)
-      (make-st-array st-array-behavior aVector) ; wrap, no copy
-      (error
-       (format #f "vector->array expected a Scheme vector ~a" aVector)
-       aVector)))
 
 ;; Done at class creation
 ;; Returns list of setter & getter name symbols
@@ -981,11 +927,11 @@
                      (format #f "Unknown Scheme number representation ~a" thing)
                      thing))
        ))
-;; now wrapped      ((vector? thing)	   st-array-behavior)
+      ((vector? thing)	   st-array-behavior)
       ((string? thing)     st-string-behavior) 
       ((symbol? thing)     st-symbol-behavior) 
       ((procedure? thing)  st-blockClosure-behavior) 
-;; now wrapped     ((bytevector? thing) st-bytearray-behavior)   
+      ((bytevector? thing) st-bytearray-behavior)   
       ((char?    thing)    st-character-behavior) 
       ((port? thing)
        (cond

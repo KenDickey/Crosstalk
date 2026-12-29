@@ -601,11 +601,12 @@
      Set
      'copy
      (lambda (self)
-       (let ( (the-copy (perform: (class self) 'new)) )
-         (perform:with: the-copy 'tally: (perform: self 'tally))
-         (perform:with: the-copy 'array:
-                        (vector-copy (perform: self 'array)))
-         the-copy)))
+       (st-obj-copy self)))
+       ;; (let ( (the-copy (perform: (class self) 'new)) )
+       ;;   (perform:with: the-copy 'tally: (perform: self 'tally))
+       ;;   (perform:with: the-copy 'array:
+       ;;                  (vector-copy (perform: self 'array)))
+       ;;   the-copy)))
 
 (addSelector:withMethod:
      Set
