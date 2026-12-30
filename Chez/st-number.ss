@@ -136,9 +136,11 @@ Here are some example of my protocol:
            "unsupported for this recevier"
            integer))
   (let ( (numStr
-          (if (memq radix '(2 8 10 16))
+          (if (<= 2 radix 36) ;;(memq radix '(2 8 10 16))
               (number->string (abs integer) radix)
-              (radix-string (abs integer) radix)))
+              (error
+               (format #f
+                       "UNsupported radix ~a" radix) radix)))
        )
   (if showRadix?
       (format port

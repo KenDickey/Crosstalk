@@ -45,21 +45,22 @@
   (perform:with: 1/2 'isKindOf: Magnitude)
   "1/2 isKindOf: Magnitude")
 
-;; (add-equal-test 'st-number
-;;   "3r1200201"
-;;   ($: 1234 'printStringRadix: 3)
-;;   "1234 printStringRadix: 3")
+(add-equal-test 'st-number
+  "3r1200201"
+  ($: 1234 'printStringRadix: 3)
+  "1234 printStringRadix: 3")
 
-;; (add-equal-test 'st-number
-;;   "(12r3 +12r44A i)"
-;;   ($: 3+634i 'printStringRadix: 12)
-;;   "(3 + 634 i) printStringRadix: 12")
+(add-equal-test 'st-number
+  "(12r3 +12r44A i)"
+  ($: 3+634i 'printStringRadix: 12)
+  "(3 + 634 i) printStringRadix: 12")
 
-;; @@FIXME: Scheme only supports radix 1,8,10,16
+;; NOTE: r6rs Scheme only supports radix 1,8,10,16
 ;;  Smalltalk radix values range 2..36
+;;  ChezScheme also supports this range
 
  (add-equal-test 'st-number
-  "2r10011010010"
+  "2r10011010010"b
   ($: 1234 'printStringRadix: 2)
   "1234 printStringRadix: 2")
 
