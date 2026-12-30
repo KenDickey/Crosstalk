@@ -71,8 +71,8 @@
     ($: ($ (hashtable-keys zd) 'asSet)
 	'=
 	($ '#(isMessage isFormat irritants who k isContinuation
-		         isAssertion isIrritants message isWho))
-           'asSet))
+		         isAssertion isIrritants message isWho)
+           'asSet)))
   "zero-divide condition asDictionary")
 
 (add-equal-test 'st-conditions
