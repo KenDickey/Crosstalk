@@ -242,7 +242,7 @@
                 
                 (lambda (exceptionOrCondition)
                   (let ( (anException ($ exceptionOrCondition 'asException)) )
-                    ;; Note file "st-conditions.scm"
+                    ;; Note file "st-error.ss"
                     (if (not ($: exceptionClassOrSet 'handles: anException))
                         ;; re-raise if not handled here
                         (raise-continuable anException)

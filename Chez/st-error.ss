@@ -130,7 +130,7 @@
 ; receiver -- nil or the receiver
 ; signalContext  -- Continuation captured at point of #signal 
 ; handlerContext -- Continuation captured at handler invocation in #on:do:
-;                   See "st-blockClosure.sls"
+;                   See "st-blockClosure.ss"
 ; conditionDict -- nil or an IdentityDictionary/eqHashtable of condition values
 
 ;;; Exception>>doesNotUnderstand:
@@ -182,7 +182,8 @@
      Exception
      'comment:
 "This is the main class used to implement the exception handling system (EHS).
- It plays two distinct roles:  that of the exception, and that of the exception handler.
+ It plays two distinct roles:
+    that of the exception, and that of the exception handler.
  More specifically, it implements the bulk of the protocols laid out in the ANSI
  specification - those protocol names are reflected in the message categories.
 
