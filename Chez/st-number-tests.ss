@@ -60,7 +60,7 @@
 ;;  ChezScheme also supports this range
 
  (add-equal-test 'st-number
-  "2r10011010010"b
+  "2r10011010010"
   ($: 1234 'printStringRadix: 2)
   "1234 printStringRadix: 2")
 

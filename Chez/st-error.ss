@@ -111,6 +111,8 @@
 (define debug-st-runtime (make-parameter #t)) ;; @@DEBUG
 
 (define (saferIsKindOf: self someClass)
+  (when (debug-st-runtime)
+    (printf "~%saferIsKindof: ~a ~a ~%" self someClass))
   (let loop ( (super-class (perform: self 'superclass)) )
     (cond
      ((null? super-class) #f)
@@ -261,7 +263,8 @@ Structure:
      (lambda (self anExceptionClass)
        ($: self 'add: anExceptionClass)
        self)
-     2)
+     2
+)
 
 (addSelector:withMethod:
      ExceptionSet
@@ -326,18 +329,20 @@ Structure:
      'resume:
      (lambda (self resumptionValue)
 ;;   "Return resumptionValue as the value of the signal message."
+       (when (debug-st-runtime)
+         (printf "~%resume: ~a ~%" resumptionValue))
        (when (not ($ self 'isResumable))
-           ($ (smalltalkAt: 'IllegalResumeAttempt) 'signal)
-	($ self 'resumeUnchecked: resumptionValue))))
+           ($ (smalltalkAt: 'IllegalResumeAttempt) 'signal))
+	($ self 'resumeUnchecked: resumptionValue)))
 
 (addSelector:withMethod:
      Exception
      'resumeUnchecked:
      (lambda (self resumptionValue)
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t
-          "~%~a>>resumeUnchecked ~a"
+       (when (debug-st-runtime)
+         (printf
+          "~%~a>>resumeUnchecked ~a~%"
           ($ self 'printString)
           resumptionValue))
 ;;@@DEBUG}
@@ -354,7 +359,9 @@ Structure:
                    newException))
             )
 ;;@@@DEBUG{
-;;(display-ivars self)
+         (when (debug-st-runtime)
+           (printf "~%resignalAs: <newExceptin>~%")
+           (display-ivars self))
 ;;@@@DEBUG}
          ($: newEx 'handlerContext:  ($ self 'handlerContext))
          ($: newEx 'signalContext:   ($ self 'signalContext))
@@ -362,7 +369,8 @@ Structure:
 ;;       ($: newEx 'conditionDict:  ($ self 'conditionDict))
 ;;       ($: newEx 'messageText:    ($ self 'messageText))
 ;;@@@DEBUG{
-;;(display-ivars newEx)
+         (when (debug-st-runtime)
+           (display-ivars newEx))
 ;;@@@DEBUG}
          ($: self 'signalExn: newEx)
          ( ($  self 'resignalContext) 'resignalAs )
@@ -373,6 +381,8 @@ Structure:
      Exception
      'signal
      (lambda (self)
+       (when (debug-st-runtime)
+           (printf "~%signal~%"))
        ($: self 'signalExn: self)
        (call/cc
         (lambda (resignal)
@@ -381,8 +391,8 @@ Structure:
          (lambda (returnToSignal)
            ($: ($ self 'signalExn) 'signalContext: returnToSignal)
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t "~a" ($ ($ self 'signalExn) 'printString)))
+           (when (debug-st-runtime)
+             (printf "~%~a returnToSignal ~%" ($ ($ self 'signalExn) 'printString)))
 ;;@@DEBUG}
              (raise-continuable ($ self 'signalExn))
 	)))
@@ -392,6 +402,8 @@ Structure:
      Exception
      'signal:
      (lambda (self aMessage)
+       (when (debug-st-runtime)
+             (printf "~%signal: ~s~%" aMessage))
        ($: self 'messageText: aMessage)
        ($  self 'signal)))
 
@@ -399,12 +411,18 @@ Structure:
      (class Exception)
      'signal
      (lambda (self)
+       (when (debug-st-runtime)
+             (printf "~%~a signal~%" ($ self 'printString)))
        ($ ($ self 'new) 'signal)))
 
 (addSelector:withMethod:
      (class Exception)
      'signal:
      (lambda (self aMessage)
+       (when (debug-st-runtime)
+             (printf "~%~a signal: ~s~%"
+                     ($ self 'printString)
+                     aMessage))
        ($: ($ self 'new) 'signal: aMessage)))
 
 (addSelector:withMethod:arity:
@@ -456,43 +474,57 @@ Structure:
      Exception
      'return
      (lambda (self)
+       (when (debug-st-runtime)
+             (printf "~%~a return~%" ($ self 'printString)))
        ( ($ self 'handlerContext) st-nil )))
 
 (addSelector:withMethod:
      Exception
      'return:
      (lambda (self aValue)
+       (when (debug-st-runtime)
+             (printf "~%~a return: ~a~%" ($ self 'printString) aValue))
        ( ($ self 'handlerContext) aValue )))
 
 (addSelector:withMethod:
      Exception
      'resume
      (lambda (self)
+       (when (debug-st-runtime)
+             (printf "~%~a resume~%" ($ self 'printString)))
        ( ($ self 'signalContext) st-nil )))
 
 (addSelector:withMethod:
      Exception
      'resume:
      (lambda (self aValue)
+       (when (debug-st-runtime)
+             (printf "~%~a resume: ~a~%" ($ self 'printString) aValue))
        ( ($ self 'signalContext) aValue )))
 
 (addSelector:withMethod:
      Exception
      'retry
      (lambda (self)
+       (when (debug-st-runtime)
+             (printf "~%~a retry ~%" ($ self 'printString)))
        ( ($ self 'retryContext) 'retry ) )) ;; arg ignored
 
 (addSelector:withMethod:
      Exception
      'retryUsing:
      (lambda (self newProtectedBlock)
+       (when (debug-st-runtime)
+             (printf "~%~a retryUsing ~%" ($ self 'printString)))
        ( ($ self 'blockSetter) newProtectedBlock )
        ( ($ self 'retryContext) 'retryUsing: ))) ;; arg ignored
 
 (addSelector:withMethod:
      Exception
      'pass   ;; re-raise
-     (lambda (self) 
+     (lambda (self)
+       (when (debug-st-runtime)
+             (printf "~%~a pass ~%" ($ self 'printString)))
        (raise-continuable self)))
 
 (addSelector:withMethod:
@@ -500,12 +532,14 @@ Structure:
      'outer   ;; re-raise, but come back here
      (lambda (self)
        (let ( (oldSignalContext ($ self 'signalContext)) )
+         (when (debug-st-runtime)
+           (printf "~%~a outer ~%" ($ self 'printString)))
          (call/cc
           (lambda (return-here)
             ($: self 'signalContext: return-here)
             (raise-continuable self)
-            ($: self 'signalContext: oldSignalContext)))))
-)
+            ($: self 'signalContext: oldSignalContext))))
+) )
 
 
 (addSelector:withMethod:
@@ -540,8 +574,9 @@ Structure:
 ;; If none handle this either then open debugger (see UnhandedError-defaultAction)"
      (lambda (self)
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t "~%Exception>>noHandler for ~a~%" ($ self 'description)))
+       (when (debug-st-runtime)
+         (printf "~%Exception>>noHandler for ~a~%"
+                 ($ self 'description)))
 ;;@@DEBUG}
        ($: (smalltalkAt: 'UnhandledError) 'signalForException: self)))
 
@@ -605,6 +640,8 @@ Structure:
      MessageSend
      'resend
      (lambda (self)
+       (when (debug-st-runtime)
+             (printf "~%~a resend: ~a~%" ($ self 'printString) selector))
        ($:: ($ self 'recevier)
             'perform:withArguments:
             ($ self 'selector)
@@ -615,9 +652,9 @@ Structure:
      'sendTo:
      (lambda (self newReceiver)
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t
-          "~%** ~a sentTo: ~a"
+       (when (debug-st-runtime)
+         (printf
+          "~%** ~a sendTo: ~a"
           (safer-printString self)
           (safer-printString newReceiver)))
 ;;@@DEBUG}
@@ -729,40 +766,38 @@ Structure:
                  (if (condition? rcvr)
                      ($ rcvr 'asException)
                      rcvr))
-                (selector ($ self 'selector))
+                (selector  ($ self 'selector))
                 (arguments ($ self 'arguments))
               )
 ;;@@DEBUG{
            (when (debug-st-runtime)
-             (format #t
-                     "~%send failed: ~a >> ~a ~a~%"
+             (printf "~%send failed: ~a >> ~a ~a~%"
                      receiver selector arguments))
 ;;@@DEBUG}
-    (cond
-     ((in-send-failed?)
-      (let ( (msg 
-              (format #f
-                      "~%send-failed recursion: ~a >> ~a"
-                      ($ receiver 'printString)
-                      selector))
-           )
-      (error msg receiver selector arguments)
-      (%%escape%% msg)
-     ))
-    ((unspecified? receiver)
-     (%%escape%% (format #f "~%Unspecified reciever for #~a" selector))
-     )
-    (else
-     (parameterize ( (in-send-failed? #t) )
-      ($: receiver
-          'doesNotUnderstand:
-          ($::: MessageSend
-                'receiver:selector:arguments:
-                receiver
-                selector
-                arguments))
-     ))
-  ) )
+           (cond
+            ((in-send-failed?)
+             (let ( (msg 
+                     (printf "~%send-failed recursion: ~a >> ~a"
+                             receiver
+                             selector))
+                    )
+               (error msg receiver selector arguments)
+               (%%escape%% msg)
+               ))
+            ((unspecified? receiver)
+             (%%escape%% (format #f "~%Unspecified reciever for #~a" selector))
+             )
+            (else
+             (parameterize ( (in-send-failed? #t) )
+               ($: receiver
+                   'doesNotUnderstand:
+                   ($::: MessageSend
+                         'receiver:selector:arguments:
+                         receiver
+                         selector
+                         arguments))
+               ))
+            ) )
 ) ) )
 
 
@@ -859,9 +894,9 @@ Structure:
      'defaultAction
      (lambda (self)
 ;;@@@DEBUG{
-(when (debug-st-runtime)
-  (format #t "Error defaultAction: noHandler: ~a"
-          ($ self 'printString)))
+       (when (debug-st-runtime)
+         (printf "~%Error defaultAction: noHandler: ~a ~%"
+                 ($ self 'printString)))
 ;;@@@DEBUG}
        ($ self 'noHandler)))
 
@@ -898,9 +933,9 @@ Structure:
      UnhandledError
      'defaultAction
      (lambda (self)
-;;(when (debug-st-runtime)
-       (format #t "~%UnhandledError>>defaultAction ~a ~%" self)
-       (format #t "~%@@FIXME: Log Backtrace OR Open a Debugger @@@")
+       (when (debug-st-runtime)
+         (printf "~%UnhandledError>>defaultAction ~a ~%" self))
+       (printf "~%@@FIXME: Log Backtrace OR Open a Debugger @@@")
        ;; log to file or open debugger
        (%%escape%% ($ self 'description)))) ;; open Scheme debugger
 
@@ -1022,8 +1057,8 @@ Structure:
      (lambda (self)
        ($: self 'reachedDefaultHandler: st-true)
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t "~%MessageNotUnderstood defaultAction"))
+       (when (debug-st-runtime)
+         (printf "~%MessageNotUnderstood defaultAction"))
 ;;@@DEBUG}
        (superPerform: self 'defaultAction)))
 
@@ -1056,8 +1091,8 @@ Structure:
   'doesNotUnderstand:
   (lambda (self aMessageSend) ;; NB: class == MessageSend
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t "~%doesNotUnderstand: ~a ~%" aMessageSend))
+    (when (debug-st-runtime)
+      (printf "~%doesNotUnderstand: ~a ~%" aMessageSend))
 ;;(safer-printString aMessageSend))
 ;;@@DEBUG}
     (let ( (ex ($ MessageNotUnderstood 'new)) )
@@ -1066,10 +1101,10 @@ Structure:
       ($: ex 'reachedDefaultHandler: st-false)
       (let ( (resumeValue ($ ex 'signal)) )
 ;;@@DEBUG{
-(when (debug-st-runtime)
-  (format #t "~%doesNotUnderstand>>signal returned: ~a " resumeValue)
-  (format #t "~%doesNotUnderstand>>reachedDefaultHandler: ~a ~%"
-          ($ ex 'reachedDefaultHandler)))
+        (when (debug-st-runtime)
+          (printf "~%doesNotUnderstand>>signal returned: ~a " resumeValue)
+          (printf "~%doesNotUnderstand>>reachedDefaultHandler: ~a ~%"
+                  ($ ex 'reachedDefaultHandler)))
 ;;@@DEBUG}
         (if ($ ex 'reachedDefaultHandler)
             (%%escape%% (format #f
@@ -1186,7 +1221,6 @@ Structure:
 ;; &no-infinities make-no-infinities-violation no-infinities-violation?
 
 ;; &no-nans make-no-nans-violation no-nans-violation?)
-
 
 
 ;|============================================================|
